@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>KAISER ADMIN</title>
+<style>
+:root {
+  --bg:#04080f;--surface:#090f1c;--surface2:#0e1627;--surface3:#131d30;
+  --border:rgba(0,220,255,0.10);--border2:rgba(0,220,255,0.20);
+  --cyan:#00dcff;--cyan2:#00a8c8;--purple:#b84aed;--gold:#ffb200;
+  --green:#00e05a;--red:#ff3f3f;--text:#ddeeff;--text2:#6d8ba8;--text3:#2e4560;
+  --r:16px;--rs:10px;
+}
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',system-ui,sans-serif;-webkit-tap-highlight-color:transparent;}
+body{background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
+::-webkit-scrollbar{width:6px;}
+::-webkit-scrollbar-thumb{background:var(--surface3);border-radius:3px;}
+
+/* ══ AUTH GATE ══ */
+#gateScr{
+  min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;
+  background:radial-gradient(ellipse 110% 55% at 50% 0%,#071528 0%,var(--bg) 68%);
+}
+#gateScr.hide{display:none;}
+.gate-wrap{width:100%;max-width:340px;text-align:center;}
+.gate-ring{
+  width:90px;height:90px;border-radius:50%;border:2px solid var(--red);margin:0 auto 22px;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 0 30px rgba(255,63,63,.25),inset 0 0 18px rgba(255,63,63,.06);
+}
+.gate-inner{font-size:11px;font-weight:900;letter-spacing:2px;color:var(--red);text-align:center;line-height:1.4;}
+.gate-wrap h2{font-size:14px;letter-spacing:3px;font-weight:900;margin-bottom:20px;color:var(--text);}
+.gate-wrap input{
+  width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:var(--rs);
+  color:var(--text);font-size:14px;padding:13px 16px;outline:none;margin-bottom:12px;text-align:center;
+  letter-spacing:1px;transition:border .2s;
+}
+.gate-wrap input:focus{border-color:var(--red);box-shadow:0 0 0 2px rgba(255,63,63,.08);}
+.gate-btn{
+  width:100%;background:linear-gradient(135deg,#c92a2a,var(--red));color:#fff;font-weight:900;
+  font-size:13px;letter-spacing:3px;border:none;border-radius:var(--rs);padding:14px;cursor:pointer;
+  box-shadow:0 4px 18px rgba(255,63,63,.25);
+}
+.gate-btn:disabled{opacity:.5;cursor:not-allowed;}
+.gate-err{font-size:11px;color:var(--red);margin-top:10px;display:none;}
+.gate-err.show{display:block;}
+.gate-load{font-size:11px;color:var(--text2);margin-top:10px;display:none;}
+.gate-load.show{display:block;}
+
+/* ══ APP SHELL ══ */
+#adminApp{display:none;min-height:100vh;flex-direction:column;}
+#adminApp.on{display:flex;}
+
+.sb-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:199;backdrop-filter:blur(2px);}
+.sb-overlay.on{display:block;}
+
+/* SIDEBAR */
+.sidebar{
+  position:fixed;left:0;top:0;bottom:0;width:270px;background:var(--surface);
+  border-right:1px solid var(--border);z-index:200;transform:translateX(-100%);
+  transition:transform .3s cubic-bezier(.4,0,.2,1);display:flex;flex-direction:column;
+}
+.sidebar.on{transform:translateX(0);}
+.sb-head{padding:20px 16px 16px;border-bottom:1px solid var(--border);background:linear-gradient(135deg,#1a0a0e,#260c14);}
+.sb-top{display:flex;align-items:center;gap:12px;}
+.sb-av{
+  width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,#c92a2a,var(--red));
+  display:flex;align-items:center;justify-content:center;font-weight:900;font-size:17px;color:#fff;
+  flex-shrink:0;border:2px solid rgba(255,63,63,.4);
+}
+.sb-uname{font-size:13px;font-weight:800;letter-spacing:1px;word-break:break-all;}
+.sb-role{font-size:10px;color:var(--red);margin-top:2px;font-weight:700;letter-spacing:1px;}
+
+.sb-nav{flex:1;padding:10px 8px;overflow-y:auto;}
+.sb-sec-lbl{font-size:9px;color:var(--text3);letter-spacing:2px;padding:10px 10px 4px;font-weight:700;}
+.nv{
+  display:flex;align-items:center;gap:11px;padding:11px 13px;border-radius:var(--rs);cursor:pointer;
+  margin-bottom:2px;transition:background .15s;font-size:13px;color:var(--text2);
+}
+.nv:hover{background:var(--surface2);color:var(--text);}
+.nv.on{background:rgba(0,220,255,.08);color:var(--cyan);}
+.nv-ico{font-size:17px;width:20px;flex-shrink:0;}
+.sb-foot{padding:10px;border-top:1px solid var(--border);}
+.sb-foot .nv{color:var(--red);}
+
+/* TOP BAR */
+.topbar{
+  height:54px;background:var(--surface);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;padding:0 14px;gap:10px;flex-shrink:0;position:sticky;top:0;z-index:100;
+}
+.topbar-menu{background:none;border:none;color:var(--text);cursor:pointer;font-size:22px;padding:3px;}
+.topbar-title{font-size:14px;font-weight:900;letter-spacing:2px;flex:1;}
+.topbar-title span{color:var(--red);}
+.topbar-title small{font-size:9px;color:var(--text3);letter-spacing:1px;display:block;font-weight:600;}
+.conn-pill{display:flex;align-items:center;gap:5px;font-size:9px;font-weight:800;letter-spacing:1px;padding:5px 9px;border-radius:20px;}
+.conn-pill.live{background:rgba(0,224,90,.1);color:var(--green);border:1px solid rgba(0,224,90,.22);}
+.conn-pill.off{background:rgba(255,63,63,.1);color:var(--red);border:1px solid rgba(255,63,63,.22);}
+.conn-dot{width:6px;height:6px;border-radius:50%;background:currentColor;}
+
+/* PAGES */
+.page{display:none;flex:1;overflow-y:auto;}
+.page.on{display:block;}
+.ps{padding:15px;padding-bottom:40px;max-width:920px;margin:0 auto;}
+
+.sec-ttl{font-size:12px;font-weight:800;letter-spacing:1.5px;color:var(--text2);margin-bottom:11px;margin-top:22px;}
+.sec-ttl:first-child{margin-top:0;}
+
+/* ── DASHBOARD (no win/loss numbers — counts + status only) ── */
+.kpi-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:6px;}
+@media(min-width:520px){.kpi-grid{grid-template-columns:repeat(4,1fr);}}
+.kpi-c{background:var(--surface2);border:1px solid var(--border);border-radius:var(--r);padding:16px 14px;}
+.kpi-l{font-size:9px;color:var(--text3);letter-spacing:1.5px;font-weight:700;margin-bottom:8px;}
+.kpi-v{font-size:26px;font-weight:900;font-family:monospace;line-height:1;}
+.kpi-sub{font-size:10px;color:var(--text2);margin-top:5px;}
+.kpi-c.users .kpi-v{color:var(--cyan);}
+.kpi-c.active .kpi-v{color:var(--green);}
+.kpi-c.blocked .kpi-v{color:var(--red);}
+.kpi-c.expired .kpi-v{color:var(--gold);}
+
+.panel{background:var(--surface2);border:1px solid var(--border);border-radius:var(--r);padding:16px;margin-bottom:14px;}
+.panel-hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;}
+.panel-hd h3{font-size:12px;font-weight:800;letter-spacing:1px;}
+.panel-hd .ph-sub{font-size:10px;color:var(--text3);}
+.status-row{display:flex;align-items:center;gap:11px;padding:11px 0;border-bottom:1px solid var(--border);font-size:12px;}
+.status-row:last-child{border-bottom:none;}
+.status-row .sr-ico{font-size:18px;width:24px;text-align:center;}
+.status-row .sr-lbl{flex:1;color:var(--text2);}
+.status-row .sr-val{font-weight:800;}
+.status-row .sr-val.ok{color:var(--green);}
+.status-row .sr-val.warn{color:var(--gold);}
+
+.empty-state{text-align:center;padding:50px 20px;color:var(--text3);font-size:12px;}
+
+/* ── USER MANAGER ── */
+.search-row{display:flex;gap:8px;margin-bottom:14px;}
+.search-row input{
+  flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:var(--rs);
+  color:var(--text);font-size:13px;padding:11px 14px;outline:none;
+}
+.search-row input:focus{border-color:var(--cyan);}
+.btn-add{
+  background:rgba(0,220,255,.1);border:1px solid rgba(0,220,255,.25);color:var(--cyan);
+  border-radius:var(--rs);padding:11px 16px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;
+}
+.btn-add:hover{background:rgba(0,220,255,.18);}
+
+.u-card{background:var(--surface2);border:1px solid var(--border);border-radius:var(--r);padding:14px;margin-bottom:10px;}
+.u-top{display:flex;align-items:center;gap:11px;margin-bottom:10px;}
+.u-av{
+  width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,var(--cyan2),var(--purple));
+  display:flex;align-items:center;justify-content:center;font-weight:900;font-size:14px;color:#04080f;flex-shrink:0;
+}
+.u-name{font-size:13px;font-weight:800;}
+.u-uid{font-size:10px;color:var(--text2);font-family:monospace;letter-spacing:1px;}
+.u-badge{margin-left:auto;font-size:9px;font-weight:800;padding:3px 9px;border-radius:20px;letter-spacing:.5px;flex-shrink:0;}
+.u-badge.active{background:rgba(0,224,90,.12);color:var(--green);border:1px solid rgba(0,224,90,.25);}
+.u-badge.blocked{background:rgba(255,63,63,.12);color:var(--red);border:1px solid rgba(255,63,63,.25);}
+.u-badge.expired{background:rgba(255,178,0,.12);color:var(--gold);border:1px solid rgba(255,178,0,.25);}
+.u-meta{font-size:10px;color:var(--text2);margin-bottom:10px;}
+.u-actions{display:flex;gap:7px;flex-wrap:wrap;}
+.u-act{
+  flex:1;min-width:80px;background:var(--surface3);border:1px solid var(--border);border-radius:8px;
+  padding:8px;text-align:center;font-size:10px;font-weight:800;cursor:pointer;letter-spacing:.5px;color:var(--text2);
+  transition:all .15s;
+}
+.u-act:hover{border-color:var(--border2);color:var(--text);}
+.u-act.danger{color:var(--red);}
+.u-act.danger:hover{border-color:rgba(255,63,63,.4);}
+.u-act.ok{color:var(--green);}
+.u-act.ok:hover{border-color:rgba(0,224,90,.4);}
+.u-act.msg{color:var(--cyan);}
+.u-act.msg:hover{border-color:rgba(0,220,255,.4);}
+
+/* ── LINKS / SETTINGS PAGE ── */
+.link-row{
+  display:flex;align-items:center;gap:13px;background:var(--surface2);border:1px solid var(--border);
+  border-radius:var(--r);padding:15px;margin-bottom:10px;
+}
+.link-ico{font-size:24px;width:30px;text-align:center;flex-shrink:0;}
+.link-info{flex:1;min-width:0;}
+.link-name{font-size:12px;font-weight:800;margin-bottom:3px;}
+.link-url{font-size:11px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.link-edit-btn{
+  background:rgba(0,220,255,.1);border:1px solid rgba(0,220,255,.22);color:var(--cyan);
+  border-radius:8px;padding:8px 14px;font-size:11px;font-weight:800;cursor:pointer;flex-shrink:0;
+}
+
+.appname-box{background:var(--surface2);border:1px solid var(--border);border-radius:var(--r);padding:16px;}
+.appname-box input{
+  width:100%;background:var(--surface3);border:1px solid var(--border);border-radius:var(--rs);
+  color:var(--text);font-size:15px;font-weight:800;letter-spacing:1px;padding:13px 14px;outline:none;margin-bottom:12px;
+}
+.appname-box input:focus{border-color:var(--cyan);}
+
+/* ── NOTIFICATIONS PAGE ── */
+.tab-row{display:flex;background:var(--surface2);border-radius:var(--rs);padding:4px;margin-bottom:18px;border:1px solid var(--border);}
+.tab-btn{flex:1;padding:10px;text-align:center;font-size:11px;font-weight:800;letter-spacing:1px;cursor:pointer;border-radius:7px;color:var(--text2);}
+.tab-btn.on{background:rgba(0,220,255,.12);color:var(--cyan);border:1px solid rgba(0,220,255,.2);}
+.tab-panel{display:none;}
+.tab-panel.on{display:block;}
+.fld-lbl{font-size:10px;color:var(--text2);letter-spacing:1px;font-weight:700;margin-bottom:6px;display:block;}
+.fld{margin-bottom:14px;}
+.fld select,.fld input,.fld textarea{
+  width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:var(--rs);
+  color:var(--text);font-size:13px;padding:11px 14px;outline:none;font-family:inherit;
+}
+.fld textarea{resize:vertical;min-height:80px;}
+.fld select:focus,.fld input:focus,.fld textarea:focus{border-color:var(--cyan);}
+.btn-send{
+  width:100%;background:linear-gradient(135deg,var(--cyan2),var(--cyan));color:#04080f;font-weight:900;
+  font-size:13px;letter-spacing:2px;border:none;border-radius:var(--rs);padding:14px;cursor:pointer;
+  box-shadow:0 4px 18px rgba(0,220,255,.25);
+}
+.btn-send:disabled{opacity:.5;cursor:not-allowed;}
+.sent-log{margin-top:18px;}
+.sl-item{background:var(--surface2);border:1px solid var(--border);border-radius:var(--rs);padding:11px 13px;margin-bottom:8px;}
+.sl-top{display:flex;justify-content:space-between;font-size:11px;font-weight:800;margin-bottom:4px;}
+.sl-to{color:var(--cyan);}
+.sl-time{color:var(--text3);font-weight:600;}
+.sl-body{font-size:11px;color:var(--text2);}
+
+/* ── MODALS ── */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:400;align-items:center;justify-content:center;padding:20px;overflow-y:auto;}
+.modal-bg.on{display:flex;}
+.modal{background:var(--surface);border:1px solid var(--border2);border-radius:var(--r);padding:22px;width:100%;max-width:360px;margin:auto;}
+.modal h3{font-size:15px;font-weight:900;margin-bottom:16px;letter-spacing:1px;}
+.modal p{font-size:12px;color:var(--text2);margin-bottom:16px;line-height:1.6;}
+.modal-btns{display:flex;gap:10px;margin-top:6px;}
+.modal-btns button{flex:1;padding:12px;border-radius:var(--rs);font-size:12px;font-weight:800;letter-spacing:1px;cursor:pointer;border:1px solid var(--border);}
+.mbtn-cancel{background:var(--surface3);color:var(--text2);}
+.mbtn-confirm{background:rgba(255,63,63,.12);color:var(--red);border-color:rgba(255,63,63,.25);}
+.mbtn-ok{background:rgba(0,220,255,.1);color:var(--cyan);border-color:rgba(0,220,255,.25);}
+.modal .inp-err{font-size:11px;color:var(--red);margin-top:-8px;margin-bottom:10px;display:none;}
+.modal .inp-err.show{display:block;}
+.toast{
+  position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);
+  background:var(--surface3);border:1px solid var(--border2);color:var(--text);
+  padding:12px 20px;border-radius:var(--rs);font-size:12px;font-weight:700;z-index:500;
+  opacity:0;transition:all .25s;pointer-events:none;max-width:90%;text-align:center;
+}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0);}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.25);border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite;vertical-align:middle;margin-right:6px;}
+@keyframes sp{to{transform:rotate(360deg);}}
+</style>
+</head>
+<body>
+
+<!-- ══ GATE (Firebase Auth login) ══ -->
+<div id="gateScr">
+  <div class="gate-wrap">
+    <div class="gate-ring"><div class="gate-inner">ADMIN<br>ACCESS</div></div>
+    <h2>KAISER SPECIAL · CONTROL</h2>
+    <input type="email" id="gateEmail" placeholder="Admin Email" autocomplete="off">
+    <input type="password" id="gatePass" placeholder="Admin Password" onkeydown="if(event.key==='Enter')gateLogin()">
+    <button class="gate-btn" id="gateBtn" onclick="gateLogin()">UNLOCK →</button>
+    <div class="gate-err" id="gateErr"></div>
+    <div class="gate-load" id="gateLoad"><span class="spin"></span>Checking...</div>
+  </div>
+</div>
+
+<!-- ══ ADMIN APP ══ -->
+<div id="adminApp">
+  <div class="sb-overlay" id="sbOverlay" onclick="closeSB()"></div>
+
+  <!-- SIDEBAR -->
+  <div class="sidebar" id="sidebar">
+    <div class="sb-head">
+      <div class="sb-top">
+        <div class="sb-av">A</div>
+        <div>
+          <div class="sb-uname" id="sbEmail">admin</div>
+          <div class="sb-role">● FULL CONTROL</div>
+        </div>
+      </div>
+    </div>
+    <div class="sb-nav">
+      <div class="sb-sec-lbl">CONTROL PANEL</div>
+      <div class="nv on" id="snv-dash" onclick="goPage('dash');closeSB()"><span class="nv-ico">📊</span>Dashboard</div>
+      <div class="nv" id="snv-users" onclick="goPage('users');closeSB()"><span class="nv-ico">👥</span>User Manager</div>
+      <div class="nv" id="snv-links" onclick="goPage('links');closeSB()"><span class="nv-ico">🔗</span>App Settings</div>
+      <div class="nv" id="snv-notif" onclick="goPage('notif');closeSB()"><span class="nv-ico">📢</span>Notifications</div>
+    </div>
+    <div class="sb-foot">
+      <div class="nv" onclick="adminLogout()"><span class="nv-ico">🚪</span>Logout</div>
+    </div>
+  </div>
+
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <button class="topbar-menu" onclick="openSB()">☰</button>
+    <div class="topbar-title">KAISER <span>ADMIN</span><small id="topSub">Dashboard</small></div>
+    <div class="conn-pill off" id="connPill"><span class="conn-dot"></span><span id="connTxt">Connecting</span></div>
+  </div>
+
+  <div class="pages-wrap">
+
+    <!-- ══ DASHBOARD (counts + status only, NO win/loss numbers) ══ -->
+    <div class="page on" id="page-dash">
+      <div class="ps">
+        <div class="kpi-grid">
+          <div class="kpi-c users"><div class="kpi-l">TOTAL USERS</div><div class="kpi-v" id="kpiUsers">0</div><div class="kpi-sub">registered accounts</div></div>
+          <div class="kpi-c active"><div class="kpi-l">ACTIVE</div><div class="kpi-v" id="kpiActive">0</div><div class="kpi-sub">not blocked / not expired</div></div>
+          <div class="kpi-c blocked"><div class="kpi-l">BLOCKED</div><div class="kpi-v" id="kpiBlocked">0</div><div class="kpi-sub">manually blocked</div></div>
+          <div class="kpi-c expired"><div class="kpi-l">EXPIRED</div><div class="kpi-v" id="kpiExpired">0</div><div class="kpi-sub">past expiry date</div></div>
+        </div>
+
+        <div class="sec-ttl">SYSTEM STATUS</div>
+        <div class="panel">
+          <div class="status-row"><span class="sr-ico">🔥</span><span class="sr-lbl">Firestore connection</span><span class="sr-val" id="statConn">—</span></div>
+          <div class="status-row"><span class="sr-ico">🏷️</span><span class="sr-lbl">App name</span><span class="sr-val" id="statAppName">—</span></div>
+          <div class="status-row"><span class="sr-ico">✈️</span><span class="sr-lbl">Telegram link</span><span class="sr-val" id="statTg">—</span></div>
+          <div class="status-row"><span class="sr-ico">▶️</span><span class="sr-lbl">YouTube link</span><span class="sr-val" id="statYt">—</span></div>
+          <div class="status-row"><span class="sr-ico">📸</span><span class="sr-lbl">Instagram link</span><span class="sr-val" id="statIg">—</span></div>
+          <div class="status-row"><span class="sr-ico">📨</span><span class="sr-lbl">Messages sent (total)</span><span class="sr-val" id="statMsgs">—</span></div>
+        </div>
+        <div style="text-align:center;font-size:10px;color:var(--text3);margin-top:6px;">Live data from Firestore · updates in real time across all devices</div>
+      </div>
+    </div>
+
+    <!-- ══ USER MANAGER ══ -->
+    <div class="page" id="page-users">
+      <div class="ps">
+        <div class="search-row">
+          <input type="text" id="userSearch" placeholder="🔍 Search username or UID..." oninput="renderUsers()">
+          <button class="btn-add" onclick="openCreateUser()">+ NEW USER</button>
+        </div>
+        <div id="userList"></div>
+      </div>
+    </div>
+
+    <!-- ══ APP SETTINGS (name + links) ══ -->
+    <div class="page" id="page-links">
+      <div class="ps">
+        <div class="sec-ttl">APP NAME</div>
+        <p style="font-size:11px;color:var(--text2);margin-bottom:12px;line-height:1.6;">Ye naam app ke logo, title aur sidebar me har jagah use hoga — turant sab users ke liye update ho jayega.</p>
+        <div class="appname-box">
+          <input type="text" id="appNameInput" placeholder="KAISER SPECIAL" maxlength="30">
+          <button class="link-edit-btn" style="width:100%;padding:11px;" onclick="saveAppName()">SAVE APP NAME</button>
+        </div>
+
+        <div class="sec-ttl">GLOBAL APP LINKS</div>
+        <p style="font-size:11px;color:var(--text2);margin-bottom:16px;line-height:1.6;">Ye links sabhi users ki app me ek saath dikhenge.</p>
+
+        <div class="link-row">
+          <div class="link-ico">✈️</div>
+          <div class="link-info"><div class="link-name">Telegram</div><div class="link-url" id="dispTg">Not set</div></div>
+          <button class="link-edit-btn" onclick="editGlobalLink('tg')">EDIT</button>
+        </div>
+        <div class="link-row">
+          <div class="link-ico">▶️</div>
+          <div class="link-info"><div class="link-name">YouTube</div><div class="link-url" id="dispYt">Not set</div></div>
+          <button class="link-edit-btn" onclick="editGlobalLink('yt')">EDIT</button>
+        </div>
+        <div class="link-row">
+          <div class="link-ico">📸</div>
+          <div class="link-info"><div class="link-name">Instagram</div><div class="link-url" id="dispIg">Not set</div></div>
+          <button class="link-edit-btn" onclick="editGlobalLink('ig')">EDIT</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ NOTIFICATIONS ══ -->
+    <div class="page" id="page-notif">
+      <div class="ps">
+        <div class="tab-row">
+          <div class="tab-btn on" id="ntab-single" onclick="switchNotifTab('single')">SINGLE USER</div>
+          <div class="tab-btn" id="ntab-broadcast" onclick="switchNotifTab('broadcast')">BROADCAST ALL</div>
+        </div>
+
+        <div class="tab-panel on" id="npanel-single">
+          <div class="fld">
+            <label class="fld-lbl">SELECT USER</label>
+            <select id="dmUser"></select>
+          </div>
+          <div class="fld">
+            <label class="fld-lbl">TITLE</label>
+            <input type="text" id="dmTitle" placeholder="e.g. Account Update">
+          </div>
+          <div class="fld">
+            <label class="fld-lbl">MESSAGE</label>
+            <textarea id="dmBody" placeholder="Write your message..."></textarea>
+          </div>
+          <button class="btn-send" id="dmSendBtn" onclick="sendDM()">SEND TO USER →</button>
+        </div>
+
+        <div class="tab-panel" id="npanel-broadcast">
+          <div class="fld">
+            <label class="fld-lbl">TITLE</label>
+            <input type="text" id="bcTitle" placeholder="e.g. App Update">
+          </div>
+          <div class="fld">
+            <label class="fld-lbl">MESSAGE</label>
+            <textarea id="bcBody" placeholder="Write announcement for all users..."></textarea>
+          </div>
+          <button class="btn-send" id="bcSendBtn" onclick="sendBroadcast()">SEND TO ALL USERS →</button>
+        </div>
+
+        <div class="sent-log">
+          <div class="sec-ttl">SENT LOG (latest 30)</div>
+          <div id="sentLog"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- CREATE/EDIT USER MODAL -->
+<div class="modal-bg" id="userModal">
+  <div class="modal">
+    <h3 id="umTitle">Create User</h3>
+    <input type="hidden" id="umOrigUser">
+    <div class="fld">
+      <label class="fld-lbl">USERNAME</label>
+      <input type="text" id="umUser" placeholder="username" autocomplete="off">
+    </div>
+    <div class="fld">
+      <label class="fld-lbl">PASSWORD</label>
+      <input type="text" id="umPass" placeholder="password">
+    </div>
+    <div class="fld">
+      <label class="fld-lbl">EXPIRY DATE &amp; TIME (leave blank = no expiry)</label>
+      <input type="datetime-local" id="umExpiry" step="1">
+    </div>
+    <div class="fld">
+      <label class="fld-lbl">DEVICE LIMIT (0 = unlimited devices)</label>
+      <input type="number" id="umDeviceLimit" min="0" placeholder="e.g. 1" value="0">
+    </div>
+    <div class="inp-err" id="umErr">❌ Fill required fields</div>
+    <div class="modal-btns">
+      <button class="mbtn-cancel" onclick="closeUserModal()">Cancel</button>
+      <button class="mbtn-ok" id="umSaveBtn" onclick="saveUserModal()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- GLOBAL LINK EDIT MODAL -->
+<div class="modal-bg" id="linkModal">
+  <div class="modal">
+    <h3 id="lmTitle">Set Link</h3>
+    <div class="fld">
+      <input type="url" id="lmInput" placeholder="https://...">
+    </div>
+    <div class="modal-btns">
+      <button class="mbtn-cancel" onclick="closeLinkModal()">Cancel</button>
+      <button class="mbtn-ok" onclick="saveGlobalLink()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIRM MODAL -->
+<div class="modal-bg" id="confirmModal">
+  <div class="modal">
+    <h3 id="cmTitle">Confirm</h3>
+    <p id="cmMsg">Are you sure?</p>
+    <div class="modal-btns" id="cmBtns"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!-- FIREBASE SDK (v10 compat build — works with plain <script>) -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+
+<script>
+// ════════════════════════════════════════════════════════════
+// 🔧 PASTE YOUR FIREBASE CONFIG HERE (from Firebase Console
+//    -> Project Settings -> General -> Your apps -> SDK setup)
+// ════════════════════════════════════════════════════════════
+const firebaseConfig = {
+  apiKey: "AIzaSyAVaK5mk5kBm3Tl0rfbdhrXgDvgQQcRxAk",
+  authDomain: "harshuu-8afdd.firebaseapp.com",
+  projectId: "harshuu-8afdd",
+  storageBucket: "harshuu-8afdd.firebasestorage.app",
+  messagingSenderId: "200958147047",
+  appId: "1:200958147047:web:87a93e835b6cddbdba6542",
+  measurementId: "G-WJ028KZCKF"
+};
+
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+
+// ══ STATE ══
+let currentAdminUid = null;
+let unsubUsers = null, unsubConfig = null, unsubMessages = null;
+let usersCache = {}, configCache = {appName:'KAISER SPECIAL', links:{}}, messagesCache = [];
+
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('on');
+  setTimeout(()=>t.classList.remove('on'),2400);
+}
+function esc(s){ return String(s).replace(/'/g,"\\'"); }
+
+// ══ GATE / LOGIN (Firebase Auth) ══
+function gateLogin(){
+  const email = document.getElementById('gateEmail').value.trim();
+  const pass = document.getElementById('gatePass').value;
+  const err = document.getElementById('gateErr');
+  const btn = document.getElementById('gateBtn');
+  const load = document.getElementById('gateLoad');
+  err.classList.remove('show');
+  if(!email || !pass){ err.textContent='❌ Email aur password dono daalo'; err.classList.add('show'); return; }
+  btn.disabled = true; load.classList.add('show');
+  auth.signInWithEmailAndPassword(email, pass)
+    .then(cred => checkIsAdmin(cred.user))
+    .catch(e => {
+      btn.disabled = false; load.classList.remove('show');
+      err.textContent = '❌ ' + friendlyAuthError(e);
+      err.classList.add('show');
+    });
+}
+function friendlyAuthError(e){
+  if(e.code==='auth/invalid-email') return 'Invalid email format';
+  if(e.code==='auth/user-not-found' || e.code==='auth/invalid-credential') return 'Wrong email or password';
+  if(e.code==='auth/wrong-password') return 'Wrong password';
+  if(e.code==='auth/too-many-requests') return 'Too many attempts, try later';
+  return e.message || 'Login failed';
+}
+function checkIsAdmin(user){
+  db.collection('admins').doc(user.uid).get().then(doc=>{
+    const btn = document.getElementById('gateBtn');
+    const load = document.getElementById('gateLoad');
+    const err = document.getElementById('gateErr');
+    if(doc.exists && doc.data().isAdmin === true){
+      currentAdminUid = user.uid;
+      document.getElementById('sbEmail').textContent = user.email;
+      document.getElementById('gateScr').classList.add('hide');
+      document.getElementById('adminApp').classList.add('on');
+      startListeners();
+    } else {
+      btn.disabled = false; load.classList.remove('show');
+      err.textContent = '❌ Ye account admin nahi hai. Firestore me admins/'+user.uid+' document banao.';
+      err.classList.add('show');
+      auth.signOut();
+    }
+  }).catch(e=>{
+    const btn = document.getElementById('gateBtn');
+    const load = document.getElementById('gateLoad');
+    const err = document.getElementById('gateErr');
+    btn.disabled = false; load.classList.remove('show');
+    err.textContent = '❌ Admin check failed: ' + e.message;
+    err.classList.add('show');
+  });
+}
+function adminLogout(){
+  if(unsubUsers) unsubUsers();
+  if(unsubConfig) unsubConfig();
+  if(unsubMessages) unsubMessages();
+  auth.signOut().then(()=> location.reload());
+}
+
+// ══ REAL-TIME LISTENERS ══
+function setConnPill(live){
+  const pill = document.getElementById('connPill');
+  const txt = document.getElementById('connTxt');
+  pill.className = 'conn-pill ' + (live?'live':'off');
+  txt.textContent = live ? 'Live' : 'Offline';
+}
+function startListeners(){
+  setConnPill(true);
+
+  unsubUsers = db.collection('users').onSnapshot(snap=>{
+    usersCache = {};
+    snap.forEach(doc=>{ usersCache[doc.id] = {username:doc.id, ...doc.data()}; });
+    renderDash(); renderUsers(); renderDMUserOptions();
+  }, err=>{ setConnPill(false); toast('Users sync error: '+err.message); });
+
+  unsubConfig = db.collection('config').doc('global').onSnapshot(doc=>{
+    configCache = doc.exists ? doc.data() : {appName:'KAISER SPECIAL', links:{}};
+    renderLinks(); renderDash();
+  }, err=>{ toast('Config sync error: '+err.message); });
+
+  unsubMessages = db.collection('messages').orderBy('timestamp','desc').limit(50).onSnapshot(snap=>{
+    messagesCache = [];
+    snap.forEach(doc=> messagesCache.push({id:doc.id, ...doc.data()}));
+    renderSentLog(); renderDash();
+  }, err=>{ toast('Messages sync error: '+err.message); });
+}
+
+// ══ NAV ══
+function goPage(p){
+  document.querySelectorAll('.page').forEach(x=>x.classList.remove('on'));
+  document.querySelectorAll('.nv').forEach(x=>x.classList.remove('on'));
+  document.getElementById('page-'+p).classList.add('on');
+  document.getElementById('snv-'+p).classList.add('on');
+  const titles={dash:'Dashboard',users:'User Manager',links:'App Settings',notif:'Notifications'};
+  document.getElementById('topSub').textContent = titles[p];
+}
+function openSB(){ document.getElementById('sidebar').classList.add('on'); document.getElementById('sbOverlay').classList.add('on'); }
+function closeSB(){ document.getElementById('sidebar').classList.remove('on'); document.getElementById('sbOverlay').classList.remove('on'); }
+
+function isExpired(u){
+  if(!u.expiry) return false;
+  // supports both old date-only ("2026-01-01") and new datetime ("2026-01-01T14:30:00") formats
+  const val = u.expiry.length <= 10 ? u.expiry+'T23:59:59' : u.expiry;
+  return new Date(val) < new Date();
+}
+function fmtExpiry(v){
+  // old format = date only -> show as-is; new format = datetime -> show readable
+  if(v.length <= 10) return v;
+  const d = new Date(v);
+  if(isNaN(d)) return v;
+  return d.toLocaleString('en-IN', {day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+}
+function resetDevices(username){
+  showConfirm('Reset Devices', `Clear all logged-in devices for "${username}"? They will need to login again.`, [
+    {label:'Cancel',cls:'mbtn-cancel',cb:closeConfirm},
+    {label:'Reset',cls:'mbtn-confirm',cb(){
+      db.collection('users').doc(username).update({ devices: [] })
+        .then(()=>{ closeConfirm(); toast(`${username} devices reset`); })
+        .catch(e=>{ closeConfirm(); toast('Error: '+e.message); });
+    }}
+  ]);
+}
+
+// ══ DASHBOARD (no win/loss — counts + status only) ══
+function renderDash(){
+  const list = Object.values(usersCache);
+  const blocked = list.filter(u=>u.blocked).length;
+  const expired = list.filter(u=>!u.blocked && isExpired(u)).length;
+  const active = list.length - blocked - expired;
+
+  document.getElementById('kpiUsers').textContent = list.length;
+  document.getElementById('kpiActive').textContent = active;
+  document.getElementById('kpiBlocked').textContent = blocked;
+  document.getElementById('kpiExpired').textContent = expired;
+
+  document.getElementById('statConn').textContent = 'Connected';
+  document.getElementById('statConn').className = 'sr-val ok';
+  document.getElementById('statAppName').textContent = configCache.appName || 'KAISER SPECIAL';
+  const l = configCache.links || {};
+  document.getElementById('statTg').textContent = l.tg ? 'Set' : 'Not set';
+  document.getElementById('statTg').className = 'sr-val ' + (l.tg?'ok':'warn');
+  document.getElementById('statYt').textContent = l.yt ? 'Set' : 'Not set';
+  document.getElementById('statYt').className = 'sr-val ' + (l.yt?'ok':'warn');
+  document.getElementById('statIg').textContent = l.ig ? 'Set' : 'Not set';
+  document.getElementById('statIg').className = 'sr-val ' + (l.ig?'ok':'warn');
+  document.getElementById('statMsgs').textContent = messagesCache.length;
+}
+
+// ══ USER MANAGER ══
+function renderUsers(){
+  const q = (document.getElementById('userSearch').value||'').toLowerCase().trim();
+  let list = Object.values(usersCache);
+  if(q) list = list.filter(u => u.username.toLowerCase().includes(q) || String(u.uid).includes(q));
+  list.sort((a,b)=>a.username.localeCompare(b.username));
+
+  const wrap = document.getElementById('userList');
+  if(!list.length){ wrap.innerHTML = '<div class="empty-state">No users found.<br>Tap "+ NEW USER" to create one.</div>'; return; }
+
+  wrap.innerHTML = list.map(u=>{
+    const expired = isExpired(u);
+    const badge = u.blocked ? '<span class="u-badge blocked">BLOCKED</span>'
+                : expired ? '<span class="u-badge expired">EXPIRED</span>'
+                : '<span class="u-badge active">ACTIVE</span>';
+    const expTxt = u.expiry ? ('Expires: '+fmtExpiry(u.expiry)) : 'No expiry set';
+    const devCount = (u.devices||[]).length;
+    const devLimit = u.deviceLimit || 0;
+    const devTxt = devLimit > 0 ? `Devices: ${devCount} / ${devLimit}` : `Devices: ${devCount} / Unlimited`;
+    return `<div class="u-card">
+      <div class="u-top">
+        <div class="u-av">${u.username[0].toUpperCase()}</div>
+        <div>
+          <div class="u-name">${u.username}</div>
+          <div class="u-uid">UID ${u.uid}</div>
+        </div>
+        ${badge}
+      </div>
+      <div class="u-meta">${expTxt}<br>${devTxt}${devCount>0?' <span style="color:var(--cyan);cursor:pointer;text-decoration:underline;" onclick="resetDevices(\''+esc(u.username)+'\')">(reset)</span>':''}</div>
+      <div class="u-actions">
+        <div class="u-act" onclick="openEditUser('${esc(u.username)}')">✏️ Edit</div>
+        ${u.blocked
+          ? `<div class="u-act ok" onclick="toggleBlock('${esc(u.username)}')">✅ Unblock</div>`
+          : `<div class="u-act danger" onclick="toggleBlock('${esc(u.username)}')">🚫 Block</div>`}
+        <div class="u-act msg" onclick="quickDM('${esc(u.username)}')">💬 Message</div>
+        <div class="u-act danger" onclick="confirmDeleteUser('${esc(u.username)}')">🗑️ Delete</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleBlock(username){
+  const u = usersCache[username];
+  if(!u) return;
+  db.collection('users').doc(username).update({ blocked: !u.blocked })
+    .then(()=> toast(!u.blocked ? `${username} blocked` : `${username} unblocked`))
+    .catch(e=> toast('Error: '+e.message));
+}
+
+function confirmDeleteUser(username){
+  showConfirm('Delete User', `Permanently delete "${username}"? This cannot be undone.`, [
+    {label:'Cancel',cls:'mbtn-cancel',cb:closeConfirm},
+    {label:'Delete',cls:'mbtn-confirm',cb(){
+      db.collection('users').doc(username).delete()
+        .then(()=>{ closeConfirm(); toast(`${username} deleted`); })
+        .catch(e=>{ closeConfirm(); toast('Error: '+e.message); });
+    }}
+  ]);
+}
+
+// create / edit user modal
+function openCreateUser(){
+  document.getElementById('umTitle').textContent = 'Create User';
+  document.getElementById('umOrigUser').value = '';
+  document.getElementById('umUser').value = '';
+  document.getElementById('umUser').disabled = false;
+  document.getElementById('umPass').value = '';
+  document.getElementById('umExpiry').value = '';
+  document.getElementById('umDeviceLimit').value = 0;
+  document.getElementById('umErr').classList.remove('show');
+  document.getElementById('userModal').classList.add('on');
+}
+function openEditUser(username){
+  const u = usersCache[username];
+  if(!u) return;
+  document.getElementById('umTitle').textContent = 'Edit User';
+  document.getElementById('umOrigUser').value = username;
+  document.getElementById('umUser').value = username;
+  document.getElementById('umUser').disabled = true;
+  document.getElementById('umPass').value = u.password||'';
+  document.getElementById('umExpiry').value = toDatetimeLocal(u.expiry);
+  document.getElementById('umDeviceLimit').value = (u.deviceLimit!=null) ? u.deviceLimit : 0;
+  document.getElementById('umErr').classList.remove('show');
+  document.getElementById('userModal').classList.add('on');
+}
+function toDatetimeLocal(v){
+  // converts stored expiry (old date-only or new datetime) into a value the
+  // <input type="datetime-local"> can display
+  if(!v) return '';
+  if(v.length <= 10) return v + 'T23:59:59';
+  return v;
+}
+function closeUserModal(){ document.getElementById('userModal').classList.remove('on'); }
+function saveUserModal(){
+  const orig = document.getElementById('umOrigUser').value;
+  const uname = document.getElementById('umUser').value.trim();
+  const pass = document.getElementById('umPass').value.trim();
+  const expiry = document.getElementById('umExpiry').value;
+  const devLimitRaw = document.getElementById('umDeviceLimit').value;
+  const deviceLimit = devLimitRaw === '' ? 0 : Math.max(0, parseInt(devLimitRaw)||0);
+  const err = document.getElementById('umErr');
+  const btn = document.getElementById('umSaveBtn');
+  if(!uname || !pass){ err.textContent='❌ Username and password required'; err.classList.add('show'); return; }
+  err.classList.remove('show');
+  btn.disabled = true;
+
+  if(orig){
+    db.collection('users').doc(orig).update({ password: pass, expiry: expiry || '', deviceLimit })
+      .then(()=>{ btn.disabled=false; closeUserModal(); toast(`${orig} updated`); })
+      .catch(e=>{ btn.disabled=false; err.textContent='❌ '+e.message; err.classList.add('show'); });
+  } else {
+    if(usersCache[uname]){ btn.disabled=false; err.textContent='❌ Username already exists'; err.classList.add('show'); return; }
+    const uid = String(Math.floor(100000 + Math.random()*900000));
+    db.collection('users').doc(uname).set({
+      username: uname, password: pass, uid, expiry: expiry||'', deviceLimit, devices: [], blocked:false, createdAt: Date.now()
+    }).then(()=>{ btn.disabled=false; closeUserModal(); toast(`${uname} created — UID ${uid}`); })
+      .catch(e=>{ btn.disabled=false; err.textContent='❌ '+e.message; err.classList.add('show'); });
+  }
+}
+
+// ══ GLOBAL LINKS + APP NAME ══
+function renderLinks(){
+  const l = configCache.links || {};
+  document.getElementById('dispTg').textContent = l.tg || 'Not set';
+  document.getElementById('dispYt').textContent = l.yt || 'Not set';
+  document.getElementById('dispIg').textContent = l.ig || 'Not set';
+  document.getElementById('appNameInput').value = configCache.appName || 'KAISER SPECIAL';
+}
+let _editLinkKey = '';
+function editGlobalLink(k){
+  _editLinkKey = k;
+  const names={yt:'YouTube',tg:'Telegram',ig:'Instagram'};
+  document.getElementById('lmTitle').textContent = 'Set ' + names[k] + ' Link';
+  document.getElementById('lmInput').value = (configCache.links||{})[k] || '';
+  document.getElementById('linkModal').classList.add('on');
+}
+function closeLinkModal(){ document.getElementById('linkModal').classList.remove('on'); }
+function saveGlobalLink(){
+  const v = document.getElementById('lmInput').value.trim();
+  const links = {...(configCache.links||{}), [_editLinkKey]: v};
+  db.collection('config').doc('global').set({ ...configCache, links }, {merge:true})
+    .then(()=>{ closeLinkModal(); toast('Link updated'); })
+    .catch(e=>{ closeLinkModal(); toast('Error: '+e.message); });
+}
+function saveAppName(){
+  const name = document.getElementById('appNameInput').value.trim();
+  if(!name){ toast('App name khali nahi ho sakta'); return; }
+  db.collection('config').doc('global').set({ ...configCache, appName: name }, {merge:true})
+    .then(()=> toast('App name updated everywhere'))
+    .catch(e=> toast('Error: '+e.message));
+}
+
+// ══ NOTIFICATIONS ══
+function switchNotifTab(t){
+  document.getElementById('ntab-single').classList.toggle('on', t==='single');
+  document.getElementById('ntab-broadcast').classList.toggle('on', t==='broadcast');
+  document.getElementById('npanel-single').classList.toggle('on', t==='single');
+  document.getElementById('npanel-broadcast').classList.toggle('on', t==='broadcast');
+}
+function renderDMUserOptions(){
+  const sel = document.getElementById('dmUser');
+  const list = Object.values(usersCache);
+  const prevVal = sel.value;
+  sel.innerHTML = list.length
+    ? list.map(u=>`<option value="${esc(u.username)}">${u.username} (UID ${u.uid})</option>`).join('')
+    : '<option value="">No users yet</option>';
+  if(list.some(u=>u.username===prevVal)) sel.value = prevVal;
+}
+function quickDM(username){
+  goPage('notif');
+  switchNotifTab('single');
+  document.getElementById('dmUser').value = username;
+}
+function sendDM(){
+  const user = document.getElementById('dmUser').value;
+  const title = document.getElementById('dmTitle').value.trim();
+  const body = document.getElementById('dmBody').value.trim();
+  const btn = document.getElementById('dmSendBtn');
+  if(!user || !title || !body){ toast('Fill all fields'); return; }
+  btn.disabled = true;
+  db.collection('messages').add({ type:'dm', to:user, title, body, timestamp: Date.now() })
+    .then(()=>{
+      btn.disabled=false;
+      document.getElementById('dmTitle').value='';
+      document.getElementById('dmBody').value='';
+      toast(`Sent to ${user}`);
+    }).catch(e=>{ btn.disabled=false; toast('Error: '+e.message); });
+}
+function sendBroadcast(){
+  const title = document.getElementById('bcTitle').value.trim();
+  const body = document.getElementById('bcBody').value.trim();
+  const btn = document.getElementById('bcSendBtn');
+  if(!title || !body){ toast('Fill all fields'); return; }
+  btn.disabled = true;
+  db.collection('messages').add({ type:'broadcast', to:'ALL', title, body, timestamp: Date.now() })
+    .then(()=>{
+      btn.disabled=false;
+      document.getElementById('bcTitle').value='';
+      document.getElementById('bcBody').value='';
+      toast('Broadcast sent to all users');
+    }).catch(e=>{ btn.disabled=false; toast('Error: '+e.message); });
+}
+function timeAgo(t){
+  const s = Math.floor((Date.now()-t)/1000);
+  if(s<60) return 'now';
+  if(s<3600) return Math.floor(s/60)+'m ago';
+  if(s<86400) return Math.floor(s/3600)+'h ago';
+  return Math.floor(s/86400)+'d ago';
+}
+function renderSentLog(){
+  const wrap = document.getElementById('sentLog');
+  if(!messagesCache.length){ wrap.innerHTML = '<div class="empty-state">No messages sent yet</div>'; return; }
+  wrap.innerHTML = messagesCache.slice(0,30).map(m=>`
+    <div class="sl-item">
+      <div class="sl-top"><span class="sl-to">→ ${m.type==='broadcast' ? 'ALL USERS' : m.to}</span><span class="sl-time">${timeAgo(m.timestamp)}</span></div>
+      <div class="sl-body"><b>${m.title}</b><br>${m.body}</div>
+    </div>`).join('');
+}
+
+// ══ CONFIRM MODAL ══
+function showConfirm(title,msg,btns){
+  document.getElementById('cmTitle').textContent=title;
+  document.getElementById('cmMsg').textContent=msg;
+  const bc=document.getElementById('cmBtns');
+  bc.innerHTML='';
+  btns.forEach(b=>{const el=document.createElement('button');el.className=b.cls;el.textContent=b.label;el.onclick=b.cb;bc.appendChild(el);});
+  document.getElementById('confirmModal').classList.add('on');
+}
+function closeConfirm(){ document.getElementById('confirmModal').classList.remove('on'); }
+
+// ══ AUTO RESUME SESSION ══
+auth.onAuthStateChanged(user=>{
+  if(user && !currentAdminUid){
+    document.getElementById('gateLoad').classList.add('show');
+    checkIsAdmin(user);
+  }
+});
+</script>
+</body>
+</html>
